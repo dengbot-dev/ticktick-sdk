@@ -154,6 +154,28 @@ class Task(TickTickModel):
     def parse_datetime_field(cls, v: Any) -> datetime | None:
         return cls.parse_datetime(v)
 
+    @field_validator("repeat_flag", mode="before")
+    @classmethod
+    def parse_repeat_flag(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        if isinstance(v, str):
+            value = v.strip()
+            return value or None
+        return str(v)
+
+    @field_validator("repeat_from", mode="before")
+    @classmethod
+    def parse_repeat_from(cls, v: Any) -> int | None:
+        if v is None:
+            return None
+        if isinstance(v, str):
+            value = v.strip()
+            if not value:
+                return None
+            return int(value)
+        return v
+
     @field_validator("reminders", mode="before")
     @classmethod
     def parse_reminders(cls, v: Any) -> list[TaskReminder]:

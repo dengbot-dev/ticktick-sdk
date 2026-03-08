@@ -105,7 +105,7 @@ class TaskV2(TypedDict):
 
     # Recurrence
     repeatFlag: NotRequired[str]
-    repeatFrom: NotRequired[int]  # 0, 1, 2
+    repeatFrom: NotRequired[int | str | None]  # Can be 0/1/2, "0"/"1"/"2", or ""
     repeatFirstDate: NotRequired[str]
     repeatTaskId: NotRequired[str]
     exDate: NotRequired[list[str]]

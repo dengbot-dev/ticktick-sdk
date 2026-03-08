@@ -39,6 +39,61 @@ pytestmark = [pytest.mark.tasks, pytest.mark.unit]
 
 
 # =============================================================================
+# Task Model Parsing Tests
+# =============================================================================
+
+
+class TestTaskModelParsing:
+    """Tests for Task model normalization of V2 payload quirks."""
+
+    @pytest.mark.parametrize(
+        ("repeat_from_input", "expected"),
+        [
+            ("", None),
+            ("  ", None),
+            ("0", 0),
+            ("1", 1),
+            ("2", 2),
+            (0, 0),
+            (2, 2),
+            (None, None),
+        ],
+    )
+    def test_from_v2_normalizes_repeat_from(self, repeat_from_input, expected):
+        """repeatFrom from V2 may arrive as empty string or numeric string."""
+        task = Task.from_v2(
+            {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+                "projectId": "bbbbbbbbbbbbbbbbbbbbbbbb",
+                "title": "Repeat Parsing",
+                "repeatFrom": repeat_from_input,
+            }
+        )
+        assert task.repeat_from == expected
+
+    @pytest.mark.parametrize(
+        ("repeat_flag_input", "expected"),
+        [
+            ("", None),
+            ("  ", None),
+            (None, None),
+            ("RRULE:FREQ=DAILY;INTERVAL=1", "RRULE:FREQ=DAILY;INTERVAL=1"),
+        ],
+    )
+    def test_from_v2_normalizes_repeat_flag(self, repeat_flag_input, expected):
+        """repeatFlag should treat empty strings as absent values."""
+        task = Task.from_v2(
+            {
+                "id": "cccccccccccccccccccccccc",
+                "projectId": "dddddddddddddddddddddddd",
+                "title": "Repeat Flag Parsing",
+                "repeatFlag": repeat_flag_input,
+            }
+        )
+        assert task.repeat_flag == expected
+
+
+# =============================================================================
 # Task Creation Tests
 # =============================================================================
 
