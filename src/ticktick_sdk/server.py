@@ -443,6 +443,7 @@ async def ticktick_create_tasks(params: CreateTasksInput, ctx: Context) -> str:
                 - reminders (list[str]): Reminder triggers in iCal format (e.g., 'TRIGGER:-PT30M')
                 - recurrence (str): RRULE format (e.g., 'RRULE:FREQ=DAILY')
                 - parent_id (str): Parent task ID to make this a subtask
+                - column_id (str): Kanban column ID to place task in
             - response_format (str): 'markdown' (default) or 'json'
 
     Returns:
@@ -500,6 +501,8 @@ async def ticktick_create_tasks(params: CreateTasksInput, ctx: Context) -> str:
                 spec["recurrence"] = task_item.recurrence
             if task_item.parent_id:
                 spec["parent_id"] = task_item.parent_id
+            if task_item.column_id is not None:
+                spec["column_id"] = task_item.column_id
             if task_item.kind:
                 spec["kind"] = task_item.kind
 
@@ -1840,8 +1843,15 @@ async def ticktick_update_tag(params: TagUpdateInput, ctx: Context) -> str:
         # Handle rename if label is provided
         if params.label:
             await client.rename_tag(params.name, params.label)
-            # After rename, update the name we use for subsequent operations
-            tag_name = params.label
+            # Resolve canonical tag name after rename for subsequent updates.
+            tags = await client.get_all_tags()
+            target_label = params.label.lower()
+            renamed = next(
+                (t for t in tags if t.label.lower() == target_label or t.name.lower() == target_label),
+                None,
+            )
+            # Fallback to label (Unified API can resolve by label too).
+            tag_name = renamed.name if renamed else params.label
         else:
             tag_name = params.name
 
@@ -1856,7 +1866,13 @@ async def ticktick_update_tag(params: TagUpdateInput, ctx: Context) -> str:
         else:
             # If only renamed, get the tag to return it
             tags = await client.get_all_tags()
-            tag = next((t for t in tags if t.name.lower() == tag_name.lower()), None)
+            lookup_values = {tag_name.lower()}
+            if params.label:
+                lookup_values.add(params.label.lower())
+            tag = next(
+                (t for t in tags if t.name.lower() in lookup_values or t.label.lower() in lookup_values),
+                None,
+            )
             if not tag:
                 return success_message(f"Tag renamed to `{tag_name}`")
 

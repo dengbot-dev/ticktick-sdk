@@ -366,6 +366,7 @@ class TickTickV2Client(BaseTickTickClient):
         items: list[dict[str, Any]] | None = None,
         sort_order: int | None = None,
         parent_id: str | None = None,
+        column_id: str | None = None,
     ) -> BatchResponseV2:
         """
         Create a single task.
@@ -387,6 +388,7 @@ class TickTickV2Client(BaseTickTickClient):
             items: Subtask items
             sort_order: Sort order
             parent_id: Parent task ID (for subtasks)
+            column_id: Kanban column ID
 
         Returns:
             Batch response
@@ -424,6 +426,8 @@ class TickTickV2Client(BaseTickTickClient):
             task["sortOrder"] = sort_order
         if parent_id is not None:
             task["parentId"] = parent_id
+        if column_id is not None:
+            task["columnId"] = column_id
 
         return await self.batch_tasks(add=[task])
 

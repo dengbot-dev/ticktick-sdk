@@ -166,6 +166,7 @@ class TaskCreateV2(TypedDict, total=False):
     items: list[ItemV2]
     sortOrder: int
     parentId: str
+    columnId: str
 
 
 class TaskUpdateV2(TypedDict, total=False):

@@ -1012,6 +1012,7 @@ class UnifiedTickTickAPI:
                 reminders=reminders,
                 repeat_flag=task_spec.get("recurrence"),
                 tags=task_spec.get("tags"),
+                column_id=task_spec.get("column_id"),
             )
 
             # Get the created task ID
@@ -1097,7 +1098,17 @@ class UnifiedTickTickAPI:
                 priority = update["priority"]
                 if isinstance(priority, str):
                     priority_map = {"none": 0, "low": 1, "medium": 3, "high": 5}
-                    priority = priority_map.get(priority.lower(), int(priority))
+                    normalized = priority.strip().lower()
+                    if normalized in priority_map:
+                        priority = priority_map[normalized]
+                    else:
+                        try:
+                            priority = int(normalized)
+                        except ValueError as e:
+                            raise TickTickAPIError(
+                                f"Invalid priority value: {priority}",
+                                details={"priority": priority},
+                            ) from e
                 v2_update["priority"] = priority
             if "start_date" in update and update["start_date"] is not None:
                 start_date = update["start_date"]
@@ -1999,18 +2010,25 @@ class UnifiedTickTickAPI:
         """
         self._ensure_initialized()
 
-        # Verify tag exists first
+        # Verify tag exists first.
+        # Accept both canonical name and display label for robustness.
         tags = await self.list_tags()
         existing = next((t for t in tags if t.name == name), None)
+        if not existing:
+            lookup = name.lower()
+            existing = next(
+                (t for t in tags if t.name.lower() == lookup or t.label.lower() == lookup),
+                None,
+            )
         if not existing:
             raise TickTickNotFoundError(
                 f"Tag not found: {name}",
                 resource_id=name,
             )
 
-        # Use existing label
+        # Use canonical name + current label.
         await self._v2_client.update_tag(  # type: ignore
-            name=name,
+            name=existing.name,
             label=existing.label,
             color=color,
             parent=parent,
@@ -2019,12 +2037,12 @@ class UnifiedTickTickAPI:
         # Get updated tag
         tags = await self.list_tags()
         for tag in tags:
-            if tag.name == name:
+            if tag.name == existing.name:
                 return tag
 
         # Return existing with updated fields if not found
         return Tag(
-            name=name,
+            name=existing.name,
             label=existing.label,
             color=color or existing.color,
             parent=parent if parent is not None else existing.parent,

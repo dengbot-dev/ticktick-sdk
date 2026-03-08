@@ -62,6 +62,11 @@ class TaskCreateItem(BaseModel):
         description="Project ID to create the task in. If not provided, uses inbox.",
         pattern=r"^(inbox\d+|[a-f0-9]{24})$",
     )
+    column_id: Optional[str] = Field(
+        default=None,
+        description="Kanban column ID to place the task into on creation.",
+        pattern=r"^[a-f0-9]{24}$",
+    )
     content: Optional[str] = Field(
         default=None,
         description="Task notes/content (supports markdown)",
